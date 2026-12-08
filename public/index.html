@@ -1,1 +1,63 @@
 
+
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anurag AI</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101827;color:white;font-family:Arial}
+header{background:#202e49;padding:20px;text-align:center;font-size:25px;font-weight:bold}
+#chat{height:75vh;overflow-y:auto;padding:15px}
+.msg{padding:13px;margin:10px 0;border-radius:12px;background:#293b59;white-space:pre-wrap;max-width:90%}
+.user{background:#245bb1;margin-left:auto}
+footer{position:fixed;bottom:0;left:0;width:100%;display:flex;gap:8px;padding:12px;background:#202e49}
+input{flex:1;min-width:0;padding:13px;border-radius:10px;border:0;font-size:16px}
+button{padding:13px 18px;background:#3978ed;color:white;border:0;border-radius:10px;font-weight:bold}
+</style>
+</head>
+<body>
+<header>🤖 Anurag AI</header>
+<div id="chat">
+<div class="msg">नमस्ते! मैं Anurag AI हूँ। आपका स्वागत है।</div>
+</div>
+<footer>
+<input id="message" placeholder="अपना सवाल लिखें...">
+<button onclick="sendMessage()">Send</button>
+</footer>
+<script>
+async function sendMessage(){
+const input=document.getElementById("message");
+const chat=document.getElementById("chat");
+const message=input.value.trim();
+if(!message)return;
+
+const user=document.createElement("div");
+user.className="msg user";
+user.textContent=message;
+chat.appendChild(user);
+input.value="";
+
+const reply=document.createElement("div");
+reply.className="msg";
+reply.textContent="Anurag AI सोच रहा है...";
+chat.appendChild(reply);
+
+try{
+const response=await fetch("/api/chat",{
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify({message})
+});
+const data=await response.json();
+reply.textContent=data.reply||data.error||"जवाब नहीं मिला";
+}catch(error){
+reply.textContent="Server से कनेक्शन नहीं हुआ।";
+}
+chat.scrollTop=chat.scrollHeight;
+}
+</script>
+</body>
+</html>
