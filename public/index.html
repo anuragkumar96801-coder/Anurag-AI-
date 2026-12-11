@@ -1,63 +1,117 @@
 
-
 <!DOCTYPE html>
 <html lang="hi">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Anurag AI</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#101827;color:white;font-family:Arial}
-header{background:#202e49;padding:20px;text-align:center;font-size:25px;font-weight:bold}
-#chat{height:75vh;overflow-y:auto;padding:15px}
-.msg{padding:13px;margin:10px 0;border-radius:12px;background:#293b59;white-space:pre-wrap;max-width:90%}
-.user{background:#245bb1;margin-left:auto}
-footer{position:fixed;bottom:0;left:0;width:100%;display:flex;gap:8px;padding:12px;background:#202e49}
-input{flex:1;min-width:0;padding:13px;border-radius:10px;border:0;font-size:16px}
-button{padding:13px 18px;background:#3978ed;color:white;border:0;border-radius:10px;font-weight:bold}
+body{margin:0;background:#101827;color:white;font-family:Arial,sans-serif}
+header{background:#202e49;padding:22px;text-align:center;font-size:28px;font-weight:bold}
+main{padding:20px;padding-bottom:35px}
+.welcome{background:#293d5c;padding:18px;border-radius:15px;font-size:19px;margin-bottom:22px}
+h2{font-size:21px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+.tile{background:#202e49;padding:20px 10px;border-radius:14px;text-align:center;border:1px solid #405477;font-size:16px;cursor:pointer}
+.tile span{display:block;font-size:30px;margin-bottom:10px}
+button{background:#3979ed;color:white;border:0;border-radius:10px;padding:13px;font-size:16px}
+#chatPage{display:none}
+#messages{height:48vh;overflow-y:auto;background:#172235;padding:12px;border-radius:12px;margin:15px 0}
+.msg{padding:12px;margin:9px 0;border-radius:12px;white-space:pre-wrap;overflow-wrap:anywhere}
+.user{background:#245bb1;margin-left:25px}
+.ai{background:#293d5c;margin-right:25px}
+.inputrow{display:flex;gap:8px}
+input{min-width:0;flex:1;padding:14px;border-radius:10px;border:0;font-size:16px}
+.notice{background:#293d5c;padding:15px;border-radius:12px;margin-top:18px}
+.back{margin-bottom:12px}
 </style>
 </head>
 <body>
+
 <header>🤖 Anurag AI</header>
-<div id="chat">
-<div class="msg">नमस्ते! मैं Anurag AI हूँ। आपका स्वागत है।</div>
+
+<main>
+<section id="homePage">
+<div class="welcome">नमस्ते! 🙏 मैं Anurag AI हूँ। आपका स्वागत है।</div>
+<h2>आपकी AI सुविधाएँ</h2>
+
+<div class="grid">
+<div class="tile" onclick="openChat()"><span>💬</span>AI Chat</div>
+<div class="tile" onclick="feature('Photo Generation')"><span>🎨</span>Photo Generation</div>
+<div class="tile" onclick="feature('Photo Editing')"><span>🖼️</span>Photo Editing</div>
+<div class="tile" onclick="feature('Voice Chat')"><span>🎤</span>Voice Chat</div>
+<div class="tile" onclick="feature('File Upload')"><span>📁</span>File Upload</div>
+<div class="tile" onclick="feature('Web Search')"><span>🌐</span>Web Search</div>
+<div class="tile" onclick="feature('Coding')"><span>💻</span>Coding Help</div>
+<div class="tile" onclick="feature('Chat History')"><span>🕘</span>Chat History</div>
 </div>
-<footer>
-<input id="message" placeholder="अपना सवाल लिखें...">
+
+<div id="notice" class="notice">अपनी पसंद का AI फीचर चुनें।</div>
+</section>
+
+<section id="chatPage">
+<button class="back" onclick="goHome()">← Home</button>
+<h2>💬 Anurag AI Chat</h2>
+<div id="messages">
+<div class="msg ai">नमस्ते! मैं Anurag AI हूँ। आप क्या पूछना चाहते हैं?</div>
+</div>
+<div class="inputrow">
+<input id="message" placeholder="अपना सवाल लिखें..." />
 <button onclick="sendMessage()">Send</button>
-</footer>
+</div>
+</section>
+</main>
+
 <script>
+function openChat(){
+ document.getElementById("homePage").style.display="none";
+ document.getElementById("chatPage").style.display="block";
+}
+function goHome(){
+ document.getElementById("chatPage").style.display="none";
+ document.getElementById("homePage").style.display="block";
+}
+function feature(name){
+ document.getElementById("notice").innerText=
+ name+" फीचर अभी तैयार नहीं है। इसे अगले चरण में जोड़ेंगे।";
+}
+function addMessage(text,type){
+ const box=document.getElementById("messages");
+ const div=document.createElement("div");
+ div.className="msg "+type;
+ div.textContent=text;
+ box.appendChild(div);
+ box.scrollTop=box.scrollHeight;
+}
 async function sendMessage(){
-const input=document.getElementById("message");
-const chat=document.getElementById("chat");
-const message=input.value.trim();
-if(!message)return;
-
-const user=document.createElement("div");
-user.className="msg user";
-user.textContent=message;
-chat.appendChild(user);
-input.value="";
-
-const reply=document.createElement("div");
-reply.className="msg";
-reply.textContent="Anurag AI सोच रहा है...";
-chat.appendChild(reply);
-
-try{
-const response=await fetch("/api/chat",{
-method:"POST",
-headers:{"Content-Type":"application/json"},
-body:JSON.stringify({message})
+ const input=document.getElementById("message");
+ const message=input.value.trim();
+ if(!message)return;
+ addMessage(message,"user");
+ input.value="";
+ const loading=document.createElement("div");
+ loading.className="msg ai";
+ loading.textContent="Anurag AI सोच रहा है...";
+ document.getElementById("messages").appendChild(loading);
+ try{
+ const response=await fetch("/api/chat",{
+ method:"POST",
+ headers:{"Content-Type":"application/json"},
+ body:JSON.stringify({message})
+ });
+ const data=await response.json();
+ loading.textContent=data.reply||data.text||
+ data.candidates?.[0]?.content?.parts?.[0]?.text||
+ data.error||"जवाब नहीं मिला।";
+ }catch(error){
+ loading.textContent="Server से कनेक्शन नहीं हो पाया।";
+ }
+}
+document.getElementById("message").addEventListener("keydown",function(e){
+ if(e.key==="Enter")sendMessage();
 });
-const data=await response.json();
-reply.textContent=data.reply||data.error||"जवाब नहीं मिला";
-}catch(error){
-reply.textContent="Server से कनेक्शन नहीं हुआ।";
-}
-chat.scrollTop=chat.scrollHeight;
-}
 </script>
 </body>
 </html>
+
