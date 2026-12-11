@@ -49,6 +49,43 @@ input{min-width:0;flex:1;padding:14px;border-radius:10px;border:0;font-size:16px
 
 <div id="notice" class="notice">अपनी पसंद का AI फीचर चुनें।</div>
 </section>
+async function generateImage() {
+  const prompt = document.getElementById("imagePrompt").value.trim();
+  const status = document.getElementById("imageStatus");
+  const img = document.getElementById("generatedImage");
+
+  if (!prompt) {
+    status.textContent = "पहले फोटो का विवरण लिखें।";
+    return;
+  }
+
+  status.textContent = "Anurag AI फोटो बना रहा है...";
+  img.style.display = "none";
+
+  try {
+    const response = await fetch("/api/image", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ prompt })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || "फोटो नहीं बन पाई");
+    }
+
+    img.src = data.image;
+    img.style.display = "block";
+    status.textContent = "आपकी फोटो तैयार है!";
+
+  } catch (error) {
+    status.textContent = error.message;
+  }
+}
+ 
 
 <section id="chatPage">
 <button class="back" onclick="goHome()">← Home</button>
@@ -72,9 +109,21 @@ function goHome(){
  document.getElementById("chatPage").style.display="none";
  document.getElementById("homePage").style.display="block";
 }
-function feature(name){
- document.getElementById("notice").innerText=
- name+" फीचर अभी तैयार नहीं है। इसे अगले चरण में जोड़ेंगे।";
+
+function feature(name) {
+  const imageBox = document.getElementById("imageBox");
+  const notice = document.getElementById("notice");
+
+  if (name === "Photo Generation") {
+    imageBox.style.display = "block";
+    notice.style.display = "none";
+  } else {
+    imageBox.style.display = "none";
+    notice.style.display = "block";
+    notice.innerText = name + " फीचर बाद में जोड़ेंगे।";
+  }
+}
+ 
 }
 function addMessage(text,type){
  const box=document.getElementById("messages");
