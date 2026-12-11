@@ -72,6 +72,68 @@ app.post("/api/chat", async (req, res) => {
   }
 });
 
+app.post("/api/image", async (req, res) => {
+  try {
+    const { prompt } = req.body;
+    const apiKey = process.env.GEMINI_API_KEY;
+
+    if (!prompt) {
+      return res.status(400).json({
+        error: "Photo prompt लिखें"
+      });
+    }
+
+    if (!apiKey) {
+      return res.status(500).json({
+        error: "Gemini API key missing"
+      });
+    }
+
+    const response = await fetch(
+      "https://generativelanguage.googleapis.com/v1beta/interactions",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": apiKey
+        },
+        body: JSON.stringify({
+          model: "gemini-3.1-flash-image",
+          input: prompt
+        })
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      return res.status(response.status).json({
+        error: data.error?.message || "Image generation failed"
+      });
+    }
+
+    const image = data.output_image ||
+      data.steps?.flatMap(s => s.content || [])
+        .find(item => item.type === "image");
+
+    if (!image?.data) {
+      return res.status(502).json({
+        error: "Image नहीं मिली"
+      });
+    }
+
+    res.json({
+      image: "data:" + (image.mime_type || "image/png") +
+        ";base64," + image.data
+    });
+
+  } catch (error) {
+    res.status(500).json({
+      error: "Image server error"
+    });
+  }
+});
+
 const PORT = process.env.PORT || 3000;
 
 app.listen(PORT, () => {
