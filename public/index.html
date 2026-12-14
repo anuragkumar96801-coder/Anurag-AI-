@@ -49,6 +49,23 @@ input{min-width:0;flex:1;padding:14px;border-radius:10px;border:0;font-size:16px
 
 <div id="notice" class="notice">अपनी पसंद का AI फीचर चुनें।</div>
 </section>
+
+ 
+
+<section id="chatPage">
+<button class="back" onclick="goHome()">← Home</button>
+<h2>💬 Anurag AI Chat</h2>
+<div id="messages">
+<div class="msg ai">नमस्ते! मैं Anurag AI हूँ। आप क्या पूछना चाहते हैं?</div>
+</div>
+<div class="inputrow">
+<input id="message" placeholder="अपना सवाल लिखें..." />
+<button onclick="sendMessage()">Send</button>
+</div>
+</section>
+</main>
+
+<script>
 async function generateImage() {
   const prompt = document.getElementById("imagePrompt").value.trim();
   const status = document.getElementById("imageStatus");
@@ -82,25 +99,9 @@ async function generateImage() {
     status.textContent = "आपकी फोटो तैयार है!";
 
   } catch (error) {
-    status.textContent = error.message;
-  }
+    status.textContent = error.message;} }
 }
- 
-
-<section id="chatPage">
-<button class="back" onclick="goHome()">← Home</button>
-<h2>💬 Anurag AI Chat</h2>
-<div id="messages">
-<div class="msg ai">नमस्ते! मैं Anurag AI हूँ। आप क्या पूछना चाहते हैं?</div>
-</div>
-<div class="inputrow">
-<input id="message" placeholder="अपना सवाल लिखें..." />
-<button onclick="sendMessage()">Send</button>
-</div>
-</section>
-</main>
-
-<script>
+}
 function openChat(){
  document.getElementById("homePage").style.display="none";
  document.getElementById("chatPage").style.display="block";
@@ -160,6 +161,14 @@ async function sendMessage(){
 document.getElementById("message").addEventListener("keydown",function(e){
  if(e.key==="Enter")sendMessage();
 });
+function feature(name) {
+  if (name === "Photo Generation") {
+    document.getElementById("imageBox").style.display = "block";
+  } else {
+    alert(name + " फीचर अभी तैयार नहीं है।");
+  }
+  }
+  
 </script>
 </body>
 </html>
