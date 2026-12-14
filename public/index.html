@@ -3,166 +3,155 @@
 <html lang="hi">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Anurag AI</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#101827;color:white;font-family:Arial,sans-serif}
-header{background:#202e49;padding:22px;text-align:center;font-size:28px;font-weight:bold}
-main{padding:20px;padding-bottom:35px}
-.welcome{background:#293d5c;padding:18px;border-radius:15px;font-size:19px;margin-bottom:22px}
+body{margin:0;background:#101827;color:white;font-family:Arial}
+header{background:#202e49;padding:20px;text-align:center;font-size:25px;font-weight:bold}
+main{padding:15px;padding-bottom:40px}
 h2{font-size:21px}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:13px}
-.tile{background:#202e49;padding:20px 10px;border-radius:14px;text-align:center;border:1px solid #405477;font-size:16px;cursor:pointer}
-.tile span{display:block;font-size:30px;margin-bottom:10px}
-button{background:#3979ed;color:white;border:0;border-radius:10px;padding:13px;font-size:16px}
-#chatPage{display:none}
-#messages{height:48vh;overflow-y:auto;background:#172235;padding:12px;border-radius:12px;margin:15px 0}
-.msg{padding:12px;margin:9px 0;border-radius:12px;white-space:pre-wrap;overflow-wrap:anywhere}
-.user{background:#245bb1;margin-left:25px}
-.ai{background:#293d5c;margin-right:25px}
-.inputrow{display:flex;gap:8px}
-input{min-width:0;flex:1;padding:14px;border-radius:10px;border:0;font-size:16px}
-.notice{background:#293d5c;padding:15px;border-radius:12px;margin-top:18px}
-.back{margin-bottom:12px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tile{background:#293b59;padding:20px 8px;border:0;border-radius:14px;color:white;font-size:16px;font-weight:bold}
+.panel{display:none;background:#202e49;margin-top:18px;padding:15px;border-radius:14px}
+.panel input{width:100%;padding:14px;border:0;border-radius:9px;margin:8px 0;font-size:16px}
+.action{background:#3978ed;color:white;border:0;border-radius:9px;padding:13px 18px;font-size:16px}
+#chat{height:260px;overflow:auto;background:#101827;padding:10px;border-radius:10px}
+.msg{padding:12px;margin:8px 0;border-radius:10px;background:#293b59;white-space:pre-wrap}
+.user{background:#245bb1}
+#generatedImage{display:none;width:100%;margin-top:15px;border-radius:12px}
+.status{white-space:pre-wrap}
 </style>
 </head>
 <body>
-
 <header>🤖 Anurag AI</header>
-
 <main>
-<section id="homePage">
-<div class="welcome">नमस्ते! 🙏 मैं Anurag AI हूँ। आपका स्वागत है।</div>
-<h2>आपकी AI सुविधाएँ</h2>
-
+<h2>आपका AI सहायक</h2>
 <div class="grid">
-<div class="tile" onclick="openChat()"><span>💬</span>AI Chat</div>
-<div class="tile" onclick="feature('Photo Generation')"><span>🎨</span>Photo Generation</div>
-<div class="tile" onclick="feature('Photo Editing')"><span>🖼️</span>Photo Editing</div>
-<div class="tile" onclick="feature('Voice Chat')"><span>🎤</span>Voice Chat</div>
-<div class="tile" onclick="feature('File Upload')"><span>📁</span>File Upload</div>
-<div class="tile" onclick="feature('Web Search')"><span>🌐</span>Web Search</div>
-<div class="tile" onclick="feature('Coding')"><span>💻</span>Coding Help</div>
-<div class="tile" onclick="feature('Chat History')"><span>🕘</span>Chat History</div>
+<button class="tile" onclick="openFeature('chat')">💬 AI Chat</button>
+<button class="tile" onclick="openFeature('photo')">🎨 Photo Generation</button>
+<button class="tile" onclick="openFeature('edit')">🖼️ Photo Editing</button>
+<button class="tile" onclick="openFeature('voice')">🎤 Voice Chat</button>
+<button class="tile" onclick="openFeature('file')">📄 File Upload</button>
+<button class="tile" onclick="openFeature('web')">🌐 Web Search</button>
+<button class="tile" onclick="openFeature('code')">💻 Coding</button>
+<button class="tile" onclick="openFeature('history')">🕘 Chat History</button>
 </div>
 
-<div id="notice" class="notice">अपनी पसंद का AI फीचर चुनें।</div>
+<section id="chatPanel" class="panel">
+<h2>💬 Anurag AI Chat</h2>
+<div id="chat">
+<div class="msg">नमस्ते! मैं Anurag AI हूँ। आप क्या पूछना चाहते हैं?</div>
+</div>
+<input id="message" placeholder="अपना सवाल लिखें...">
+<button class="action" onclick="sendMessage()">Send</button>
 </section>
 
- 
+<section id="photoPanel" class="panel">
+<h2>🎨 Anurag AI Photo Generator</h2>
+<input id="imagePrompt" placeholder="बताओ कैसी फोटो बनानी है?">
+<button class="action" onclick="generateImage()">फोटो बनाओ</button>
+<p id="imageStatus" class="status"></p>
+<img id="generatedImage" alt="आपकी बनाई हुई फोटो">
+</section>
 
-<section id="chatPage">
-<button class="back" onclick="goHome()">← Home</button>
-<h2>💬 Anurag AI Chat</h2>
-<div id="messages">
-<div class="msg ai">नमस्ते! मैं Anurag AI हूँ। आप क्या पूछना चाहते हैं?</div>
-</div>
-<div class="inputrow">
-<input id="message" placeholder="अपना सवाल लिखें..." />
-<button onclick="sendMessage()">Send</button>
-</div>
+<section id="otherPanel" class="panel">
+<h2 id="otherTitle">Anurag AI</h2>
+<p id="otherText">यह फीचर अभी तैयार नहीं है।</p>
 </section>
 </main>
 
 <script>
-async function generateImage() {
-  const prompt = document.getElementById("imagePrompt").value.trim();
-  const status = document.getElementById("imageStatus");
-  const img = document.getElementById("generatedImage");
+function openFeature(name){
+document.getElementById("chatPanel").style.display="none";
+document.getElementById("photoPanel").style.display="none";
+document.getElementById("otherPanel").style.display="none";
 
-  if (!prompt) {
-    status.textContent = "पहले फोटो का विवरण लिखें।";
-    return;
-  }
-
-  status.textContent = "Anurag AI फोटो बना रहा है...";
-  img.style.display = "none";
-
-  try {
-    const response = await fetch("/api/image", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({ prompt })
-    });
-
-    const data = await response.json();
-
-    if (!response.ok) {
-      throw new Error(data.error || "फोटो नहीं बन पाई");
-    }
-
-    img.src = data.image;
-    img.style.display = "block";
-    status.textContent = "आपकी फोटो तैयार है!";
-
-  } catch (error) {
-    status.textContent = error.message;} }
+if(name==="chat"){
+document.getElementById("chatPanel").style.display="block";
+}
+else if(name==="photo"){
+document.getElementById("photoPanel").style.display="block";
+}
+else{
+document.getElementById("otherPanel").style.display="block";
+document.getElementById("otherTitle").textContent=name;
+document.getElementById("otherText").textContent="यह फीचर अभी तैयार नहीं है।";
 }
 }
-function openChat(){
- document.getElementById("homePage").style.display="none";
- document.getElementById("chatPage").style.display="block";
-}
-function goHome(){
- document.getElementById("chatPage").style.display="none";
- document.getElementById("homePage").style.display="block";
-}
- function feature(name) {
-  if (name === "Photo Generation") {
-    document.getElementById("imageBox").style.display = "block";
-    document.getElementById("notice").style.display = "none";
-  } else {
-    alert(name + " फीचर अभी तैयार नहीं है।");
-  }
-}
-}
-function addMessage(text,type){
- const box=document.getElementById("messages");
- const div=document.createElement("div");
- div.className="msg "+type;
- div.textContent=text;
- box.appendChild(div);
- box.scrollTop=box.scrollHeight;
-}
+
 async function sendMessage(){
- const input=document.getElementById("message");
- const message=input.value.trim();
- if(!message)return;
- addMessage(message,"user");
- input.value="";
- const loading=document.createElement("div");
- loading.className="msg ai";
- loading.textContent="Anurag AI सोच रहा है...";
- document.getElementById("messages").appendChild(loading);
- try{
- const response=await fetch("/api/chat",{
- method:"POST",
- headers:{"Content-Type":"application/json"},
- body:JSON.stringify({message})
- });
- const data=await response.json();
- loading.textContent=data.reply||data.text||
- data.candidates?.[0]?.content?.parts?.[0]?.text||
- data.error||"जवाब नहीं मिला।";
- }catch(error){
- loading.textContent="Server से कनेक्शन नहीं हो पाया।";
- }
-}
-document.getElementById("message").addEventListener("keydown",function(e){
- if(e.key==="Enter")sendMessage();
+const input=document.getElementById("message");
+const chat=document.getElementById("chat");
+const message=input.value.trim();
+if(!message)return;
+
+const user=document.createElement("div");
+user.className="msg user";
+user.textContent=message;
+chat.appendChild(user);
+input.value="";
+
+const reply=document.createElement("div");
+reply.className="msg";
+reply.textContent="Anurag AI सोच रहा है...";
+chat.appendChild(reply);
+
+try{
+const response=await fetch("/api/chat",{
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify({message:message})
 });
-function feature(name) {
-  if (name === "Photo Generation") {
-    document.getElementById("imageBox").style.display = "block";
-  } else {
-    alert(name + " फीचर अभी तैयार नहीं है।");
-  }
-  }
-  
+const data=await response.json();
+if(!response.ok)throw new Error(data.error||"Chat में समस्या आई");
+reply.textContent=data.reply||data.error||"जवाब नहीं मिला";
+}catch(error){
+reply.textContent=error.message;
+}
+chat.scrollTop=chat.scrollHeight;
+}
+
+async function generateImage(){
+const prompt=document.getElementById("imagePrompt").value.trim();
+const status=document.getElementById("imageStatus");
+const img=document.getElementById("generatedImage");
+
+if(!prompt){
+status.textContent="पहले फोटो का विवरण लिखें।";
+return;
+}
+
+status.textContent="Anurag AI फोटो बना रहा है...";
+img.style.display="none";
+
+try{
+const response=await fetch("/api/image",{
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify({prompt:prompt})
+});
+const data=await response.json();
+
+if(!response.ok)throw new Error(data.error||"फोटो नहीं बन पाई।");
+
+if(!data.image)throw new Error("Server से फोटो नहीं मिली।");
+
+img.src=data.image.startsWith("data:")
+?data.image
+:"data:image/png;base64,"+data.image;
+
+img.onload=function(){
+img.style.display="block";
+status.textContent="आपकी फोटो तैयार है!";
+};
+img.onerror=function(){
+status.textContent="फोटो खुल नहीं पाई।";
+};
+}catch(error){
+status.textContent="Error: "+error.message;
+}
+}
 </script>
 </body>
 </html>
-
