@@ -99,7 +99,12 @@ app.post("/api/image", async (req, res) => {
         },
         body: JSON.stringify({
           model: "gemini-3.1-flash-image",
-          input: prompt
+          input: [
+  {
+    type: "text",
+    text: prompt
+  }
+]
         })
       }
     );
