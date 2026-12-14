@@ -110,21 +110,14 @@ function goHome(){
  document.getElementById("chatPage").style.display="none";
  document.getElementById("homePage").style.display="block";
 }
-
-function feature(name) {
-  const imageBox = document.getElementById("imageBox");
-  const notice = document.getElementById("notice");
-
+ function feature(name) {
   if (name === "Photo Generation") {
-    imageBox.style.display = "block";
-    notice.style.display = "none";
+    document.getElementById("imageBox").style.display = "block";
+    document.getElementById("notice").style.display = "none";
   } else {
-    imageBox.style.display = "none";
-    notice.style.display = "block";
-    notice.innerText = name + " फीचर बाद में जोड़ेंगे।";
+    alert(name + " फीचर अभी तैयार नहीं है।");
   }
 }
- 
 }
 function addMessage(text,type){
  const box=document.getElementById("messages");
