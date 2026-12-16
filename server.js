@@ -1,198 +1,144 @@
-
 import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
 import multer from "multer";
+import { GoogleGenAI } from "@google/genai";
 
 dotenv.config();
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+const apiKey = process.env.GEMINI_API_KEY;
+const ai = apiKey ? new GoogleGenAI({ apiKey }) : null;
 
 app.use(cors());
-app.use(express.json({ limit: "10mb" }));
+app.use(express.json({ limit: "20mb" }));
 app.use(express.static("public"));
 
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 5 * 1024 * 1024 },
+  limits: { fileSize: 8 * 1024 * 1024 },
   fileFilter: (req, file, cb) => {
-    const allowed = ["image/jpeg", "image/png", "image/webp"];
-    if (allowed.includes(file.mimetype)) return cb(null, true);
-    cb(new Error("केवल JPG, PNG या WebP फोटो स्वीकार हैं।"));
+    if (["image/jpeg", "image/png", "image/webp"].includes(file.mimetype)) {
+      cb(null, true);
+    } else {
+      cb(new Error("केवल JPG, PNG या WebP फोटो चुनें।"));
+    }
   }
 });
 
-const AI_NAME_RULE =
-  "तुम्हारा नाम Anurag AI है। नाम पूछने पर हमेशा कहो: मेरा नाम Anurag AI है। हिंदी में सरल और मददगार जवाब दो।";
+const chatModel = process.env.GEMINI_CHAT_MODEL || "gemini-2.5-flash";
+const imageModel = process.env.GEMINI_IMAGE_MODEL || "gemini-2.5-flash-image";
 
-app.get("/", (req, res) => {
-  res.send("Anurag AI is running!");
+function requireAI(res) {
+  if (!ai) {
+    res.status(503).json({ error: "Render Environment में GEMINI_API_KEY सेट नहीं है।" });
+    return false;
+  }
+  return true;
+}
+
+function extractImage(response) {
+  const parts = response?.candidates?.[0]?.content?.parts || [];
+  const imagePart = parts.find(part => part.inlineData?.data);
+  if (!imagePart) return null;
+  return {
+    image: `data:${imagePart.inlineData.mimeType || "image/png"};base64,${imagePart.inlineData.data}`,
+    text: parts.filter(part => part.text).map(part => part.text).join("\n")
+  };
+}
+
+app.get("/api/health", (_req, res) => {
+  res.json({
+    ok: true,
+    app: "Anurag AI",
+    configured: Boolean(apiKey),
+    features: { chat: true, imageGeneration: true, imageEditing: true, videoGeneration: false }
+  });
 });
 
-app.get("/api/health", (req, res) => {
-  res.json({ ok: true, name: "Anurag AI" });
-});
-
-// AI CHAT
 app.post("/api/chat", async (req, res) => {
   try {
+    if (!requireAI(res)) return;
     const message = String(req.body?.message || "").trim();
-    const apiKey = process.env.GEMINI_API_KEY;
+    if (!message) return res.status(400).json({ error: "अपना सवाल लिखें।" });
 
-    if (!message) {
-      return res.status(400).json({ error: "पहले सवाल लिखें।" });
-    }
+    const response = await ai.models.generateContent({
+      model: chatModel,
+      contents: `तुम्हारा नाम Anurag AI है। नाम पूछने पर अपना नाम Anurag AI बताओ। सरल हिंदी में सुरक्षित और उपयोगी जवाब दो।\n\nयूज़र का संदेश: ${message}`
+    });
 
-    if (!apiKey) {
-      return res.status(500).json({ error: "GEMINI_API_KEY missing" });
-    }
-
-    const model = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
-
-    const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          systemInstruction: {
-            parts: [{ text: AI_NAME_RULE }]
-          },
-          contents: [{
-            role: "user",
-            parts: [{ text: message }]
-          }]
-        })
-      }
-    );
-
-    const data = await response.json();
-
-    if (!response.ok) {
-      return res.status(502).json({
-        error: data.error?.message || "AI Chat error"
-      });
-    }
-
-    const reply =
-      data.candidates?.[0]?.content?.parts
-        ?.map(part => part.text || "")
-        .join("") || "जवाब नहीं मिला।";
-
+    const reply = response.text || "माफ़ कीजिए, अभी जवाब नहीं मिला।";
     res.json({ reply });
   } catch (error) {
     console.error("Chat error:", error);
-    res.status(500).json({ error: "Chat server error" });
+    res.status(500).json({ error: error.message || "Chat में समस्या आई।" });
   }
 });
 
-// PHOTO GENERATION
 app.post("/api/image", async (req, res) => {
   try {
+    if (!requireAI(res)) return;
     const prompt = String(req.body?.prompt || "").trim();
-    const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
-    const token = process.env.CLOUDFLARE_API_TOKEN;
+    if (!prompt) return res.status(400).json({ error: "फोटो का विवरण लिखें।" });
 
-    if (!prompt) {
-      return res.status(400).json({ error: "फोटो का विवरण लिखें।" });
-    }
-
-    if (!accountId || !token) {
-      return res.status(500).json({ error: "Cloudflare settings missing" });
-    }
-
-    const response = await fetch(
-      `https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/run/@cf/black-forest-labs/flux-1-schnell`,
-      {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({ prompt })
-      }
-    );
-
-    const data = await response.json();
-
-    if (!response.ok || !data.result?.image) {
-      console.error("Image error:", data);
-      return res.status(502).json({
-        error: data.errors?.[0]?.message || "Photo generation failed"
-      });
-    }
-
-    res.json({
-      image: "data:image/png;base64," + data.result.image
+    const response = await ai.models.generateContent({
+      model: imageModel,
+      contents: `Create an image from this description: ${prompt}`,
+      config: { responseModalities: ["TEXT", "IMAGE"] }
     });
+
+    const result = extractImage(response);
+    if (!result) return res.status(502).json({ error: "मॉडल ने इमेज नहीं लौटाई। मॉडल की उपलब्धता और API access जाँचें।" });
+    res.json(result);
   } catch (error) {
-    console.error("Image error:", error);
-    res.status(500).json({ error: "Photo generation error" });
+    console.error("Image generation error:", error);
+    res.status(500).json({ error: error.message || "Photo generation में समस्या आई।" });
   }
 });
 
-// PHOTO EDITING
 app.post("/api/edit-image", upload.single("photo"), async (req, res) => {
   try {
+    if (!requireAI(res)) return;
+    if (!req.file) return res.status(400).json({ error: "पहले अपनी फोटो चुनें।" });
     const prompt = String(req.body?.prompt || "").trim();
-    const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
-    const token = process.env.CLOUDFLARE_API_TOKEN;
+    if (!prompt) return res.status(400).json({ error: "बताएँ कि फोटो में क्या बदलाव करना है।" });
 
-    if (!req.file) {
-      return res.status(400).json({ error: "पहले फोटो चुनें।" });
-    }
-
-    if (!prompt) {
-      return res.status(400).json({ error: "बदलाव लिखें।" });
-    }
-
-    if (!accountId || !token) {
-      return res.status(500).json({ error: "Cloudflare settings missing" });
-    }
-
-    const form = new FormData();
-    form.append("prompt", prompt);
-    form.append(
-      "input_image_0",
-      new Blob([req.file.buffer], { type: req.file.mimetype }),
-      "photo"
-    );
-
-    const response = await fetch(
-      `https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/run/@cf/black-forest-labs/flux-2-klein-4b`,
-      {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${token}`
+    const response = await ai.models.generateContent({
+      model: imageModel,
+      contents: [
+        {
+          inlineData: {
+            mimeType: req.file.mimetype,
+            data: req.file.buffer.toString("base64")
+          }
         },
-        body: form
-      }
-    );
-
-    const data = await response.json();
-
-    if (!response.ok || !data.result?.image) {
-      console.error("Edit error:", data);
-      return res.status(502).json({
-        error: data.errors?.[0]?.message || "Photo editing failed"
-      });
-    }
-
-    res.json({
-      image: "data:image/png;base64," + data.result.image
+        `Edit the supplied image according to this request. Preserve the main subject's identity and important details. Request: ${prompt}`
+      ],
+      config: { responseModalities: ["TEXT", "IMAGE"] }
     });
+
+    const result = extractImage(response);
+    if (!result) return res.status(502).json({ error: "मॉडल ने edited इमेज नहीं लौटाई। मॉडल की उपलब्धता और API access जाँचें।" });
+    res.json(result);
   } catch (error) {
-    console.error("Edit error:", error);
-    res.status(500).json({ error: "Photo editing error" });
+    console.error("Image editing error:", error);
+    res.status(500).json({ error: error.message || "Photo editing में समस्या आई।" });
   }
 });
 
-app.use((err, req, res, next) => {
-  console.error("Request error:", err.message);
-  res.status(400).json({ error: err.message });
+// Video generation is not faked. Connect a video-generation provider/API before enabling this.
+app.post("/api/video", (_req, res) => {
+  res.status(501).json({
+    error: "Video Generation अभी सेट नहीं है। इसके लिए अलग video-generation API और credentials चाहिए।"
+  });
+});
+
+app.use((error, _req, res, _next) => {
+  console.error("Request error:", error);
+  res.status(400).json({ error: error.message || "Request में समस्या है।" });
 });
 
 app.listen(PORT, () => {
-  console.log("Anurag AI running on port " + PORT);
+  console.log(`Anurag AI running on port ${PORT}`);
 });
