@@ -1,150 +1,248 @@
-
 <!DOCTYPE html>
 <html lang="hi">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#08152b">
 <title>Anurag AI</title>
 <style>
+:root{--bg:#08152b;--panel:#102442;--panel2:#152d50;--line:#24456e;--blue:#3478f6;--cyan:#55c7ff;--text:#f4f8ff;--muted:#a9bdd8}
 *{box-sizing:border-box}
-body{margin:0;background:#f1f5fb;font-family:Arial;color:#172033}
-header{background:#123c78;color:white;text-align:center;padding:22px}
-header h1{margin:0}
-main{max-width:700px;margin:18px auto;padding:12px}
-nav{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-button{border:0;border-radius:9px;padding:13px;background:#1761ad;color:white;font-size:15px}
-nav button{background:#dce7f7;color:#123c78;font-weight:bold}
-nav button.active{background:#123c78;color:white}
-.panel{background:white;padding:17px;border-radius:13px;margin-top:14px}
-textarea,input{width:100%;padding:12px;margin:9px 0;border:1px solid #ccd5e1;border-radius:8px;font-size:16px}
-textarea{min-height:90px}
-.action{width:100%;background:#1761ad}
-.status{overflow-wrap:anywhere}
-img{display:none;width:100%;margin-top:14px;border-radius:10px}
-[hidden]{display:none!important}
+body{margin:0;background:radial-gradient(circle at top,#15345b 0,#08152b 48%,#060f20 100%);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;min-height:100vh}
+button,input,textarea{font:inherit}
+button{cursor:pointer}
+.app{max-width:900px;margin:auto;min-height:100vh;padding:14px}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 4px 18px}
+.brand{display:flex;align-items:center;gap:11px;font-weight:800;font-size:21px;letter-spacing:.2px}
+.logo{width:43px;height:43px;border-radius:15px;display:grid;place-items:center;background:linear-gradient(135deg,#3478f6,#55c7ff);box-shadow:0 8px 28px #3478f655;font-size:24px}
+.sub{color:var(--muted);font-size:12px;font-weight:500}
+.iconbtn,.secondary{border:1px solid var(--line);background:#102442;color:var(--text);border-radius:12px;padding:10px 13px}
+.page{display:none}.page.active{display:block}
+.hero{padding:25px 20px;border:1px solid var(--line);border-radius:23px;background:linear-gradient(135deg,#17365d,#102442 65%,#10213d);box-shadow:0 15px 45px #0003}
+.hero h1{font-size:27px;margin:0 0 8px}.hero p{color:var(--muted);margin:0;line-height:1.55}
+.section-title{font-size:17px;margin:24px 2px 12px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.tile{min-height:115px;text-align:left;border:1px solid var(--line);border-radius:18px;padding:16px;background:linear-gradient(145deg,#142d4e,#0e203a);color:var(--text)}
+.tile:active{transform:scale(.98)}.tile .emoji{font-size:27px;display:block;margin-bottom:8px}.tile b{display:block;font-size:15px}.tile small{color:var(--muted)}
+.panel{background:#0d1e36;border:1px solid var(--line);border-radius:19px;padding:15px;margin-top:14px}
+.row{display:flex;gap:9px;align-items:center}.row>*{min-width:0}
+.back{margin:3px 0 12px}
+h2{font-size:20px;margin:8px 0 14px}
+#messages{height:54vh;min-height:260px;max-height:600px;overflow:auto;padding:9px;background:#09172b;border:1px solid #1e3b60;border-radius:16px}
+.msg{max-width:88%;padding:12px 14px;margin:10px 0;border-radius:16px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.45}
+.msg.user{margin-left:auto;background:#225fc1;border-bottom-right-radius:5px}
+.msg.ai{margin-right:auto;background:#183454;border:1px solid #294c72;border-bottom-left-radius:5px}
+.chatbar{display:flex;gap:8px;margin-top:10px}
+input,textarea{width:100%;background:#f4f7fc;color:#14243b;border:0;border-radius:13px;padding:13px;outline:none}
+.chatbar input{flex:1;min-width:0}
+.primary{background:linear-gradient(135deg,#3478f6,#2360d3);border:0;color:white;border-radius:13px;padding:12px 16px;font-weight:700}
+.status{color:var(--muted);font-size:13px;margin:10px 2px;min-height:20px}
+.preview{display:none;max-width:100%;max-height:380px;object-fit:contain;border-radius:14px;margin-top:12px;border:1px solid var(--line)}
+label.pick{display:inline-block;background:#183454;border:1px solid var(--line);padding:12px 15px;border-radius:12px;cursor:pointer}
+textarea{min-height:90px;resize:vertical;margin:10px 0}
+input[type=file]{display:none}
+.full{width:100%}
+.history-item{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:12px;border-bottom:1px solid var(--line);color:var(--text)}
+.history-item:last-child{border-bottom:0}
+.muted{color:var(--muted);font-size:13px}
+footer{text-align:center;color:#8099b9;font-size:12px;padding:25px 5px}
+@media(min-width:650px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}.hero{padding:32px}.hero h1{font-size:32px}}
 </style>
 </head>
 <body>
+<div class="app">
 <header>
-<h1>Anurag AI</h1>
-<p>आपका अपना AI सहायक</p>
+  <div class="brand"><div class="logo">✦</div><div>Anurag AI<div class="sub">आपका अपना AI साथी</div></div></div>
+  <button class="iconbtn" onclick="showPage('home')">⌂ Home</button>
 </header>
 
-<main>
-<nav>
-<button id="tabChat" class="active" onclick="showPanel('chat')">AI Chat</button>
-<button id="tabGen" onclick="showPanel('generate')">Photo बनाएं</button>
-<button id="tabEdit" onclick="showPanel('edit')">Photo Editing</button>
-</nav>
-
-<section id="chat" class="panel">
-<h2>💬 Anurag AI Chat</h2>
-<div id="chatLog">नमस्ते! मेरा नाम Anurag AI है।</div>
-<textarea id="message" placeholder="अपना सवाल लिखें"></textarea>
-<button class="action" onclick="sendMessage()">भेजें</button>
-<p id="chatStatus" class="status"></p>
+<section id="home" class="page active">
+  <div class="hero">
+    <h1>नमस्ते! मैं Anurag AI हूँ।</h1>
+    <p>आप सवाल पूछ सकते हैं, तस्वीर बना सकते हैं, अपनी फोटो एडिट कर सकते हैं और आवाज़ से बात कर सकते हैं।</p>
+  </div>
+  <h3 class="section-title">आप क्या करना चाहते हैं?</h3>
+  <div class="grid">
+    <button class="tile" onclick="showPage('chat')"><span class="emoji">💬</span><b>AI Chat</b><small>कुछ भी पूछें</small></button>
+    <button class="tile" onclick="showPage('generate')"><span class="emoji">🎨</span><b>Photo Generate</b><small>नई तस्वीर बनाएँ</small></button>
+    <button class="tile" onclick="showPage('edit')"><span class="emoji">🖼️</span><b>Photo Editing</b><small>अपनी फोटो बदलें</small></button>
+    <button class="tile" onclick="showPage('voice')"><span class="emoji">🎤</span><b>Voice Chat</b><small>बोलकर सवाल पूछें</small></button>
+    <button class="tile" onclick="showPage('history')"><span class="emoji">🕘</span><b>Chat History</b><small>पुरानी बातचीत देखें</small></button>
+    <button class="tile" onclick="showPage('help')"><span class="emoji">✨</span><b>Help & Features</b><small>ऐप की जानकारी</small></button>
+  </div>
 </section>
 
-<section id="generate" class="panel" hidden>
-<h2>🎨 Photo Generation</h2>
-<textarea id="imagePrompt" placeholder="कैसी फोटो बनानी है?"></textarea>
-<button class="action" onclick="generateImage()">Generate Photo</button>
-<p id="imageStatus" class="status"></p>
-<img id="generatedImage" alt="बनाई गई फोटो">
-<a id="imageDownload" download="anurag-ai.png" hidden>फोटो सेव करें</a>
+<section id="chat" class="page">
+  <button class="secondary back" onclick="showPage('home')">← वापस</button>
+  <h2>💬 Anurag AI Chat</h2>
+  <div id="messages"><div class="msg ai">नमस्ते! मैं Anurag AI हूँ। आप क्या पूछना चाहते हैं?</div></div>
+  <div class="chatbar"><input id="message" placeholder="अपना सवाल लिखें..." autocomplete="off"><button class="primary" id="sendBtn" onclick="sendMessage()">Send</button></div>
+  <div class="status" id="chatStatus"></div>
 </section>
 
-<section id="edit" class="panel" hidden>
-<h2>🖼️ Photo Editing</h2>
-<p>अपनी फोटो चुनें और बदलाव लिखें।</p>
-<input id="editPhoto" type="file" accept="image/jpeg,image/png,image/webp">
-<textarea id="editPrompt" placeholder="जैसे: बैकग्राउंड सुंदर बगीचे में बदल दो"></textarea>
-<button class="action" onclick="editPhotoAI()">Edit Photo</button>
-<p id="editStatus" class="status"></p>
-<img id="editedImage" alt="एडिट की हुई फोटो">
-<a id="editDownload" download="anurag-ai-edited.png" hidden>फोटो सेव करें</a>
+<section id="generate" class="page">
+  <button class="secondary back" onclick="showPage('home')">← वापस</button>
+  <h2>🎨 Photo Generation</h2>
+  <div class="panel">
+    <p class="muted">आप कैसी तस्वीर बनाना चाहते हैं? उसका विवरण लिखें।</p>
+    <textarea id="imagePrompt" placeholder="उदाहरण: पहाड़ों के बीच सुंदर सूर्योदय, realistic cinematic photo..."></textarea>
+    <button class="primary full" onclick="generateImage()">तस्वीर बनाएँ</button>
+    <div class="status" id="imageStatus"></div>
+    <img id="generatedImage" class="preview" alt="बनाई गई तस्वीर">
+  </div>
 </section>
-</main>
+
+<section id="edit" class="page">
+  <button class="secondary back" onclick="showPage('home')">← वापस</button>
+  <h2>🖼️ Photo Editing</h2>
+  <div class="panel">
+    <p class="muted">पहले अपनी JPG, PNG या WebP फोटो चुनें। फिर बताएं कि उसमें क्या बदलाव चाहिए।</p>
+    <label class="pick" for="editFile">📁 फोटो चुनें</label>
+    <input id="editFile" type="file" accept="image/jpeg,image/png,image/webp">
+    <div class="status" id="fileStatus">अभी कोई फोटो नहीं चुनी गई।</div>
+    <img id="editPreview" class="preview" alt="आपकी चुनी हुई फोटो">
+    <textarea id="editPrompt" placeholder="उदाहरण: बैकग्राउंड को समुद्र किनारा कर दें..."></textarea>
+    <button class="primary full" onclick="editImage()">फोटो एडिट करें</button>
+    <div class="status" id="editStatus"></div>
+    <img id="editedImage" class="preview" alt="एडिट की गई तस्वीर">
+  </div>
+</section>
+
+<section id="voice" class="page">
+  <button class="secondary back" onclick="showPage('home')">← वापस</button>
+  <h2>🎤 Voice Chat</h2>
+  <div class="panel">
+    <p>माइक दबाकर बोलें। आपका सवाल Chat में भेजा जाएगा। यह सुविधा आपके ब्राउज़र/फोन के speech recognition समर्थन पर निर्भर करती है।</p>
+    <button class="primary full" onclick="startVoice()">🎙️ बोलना शुरू करें</button>
+    <div class="status" id="voiceStatus">माइक शुरू करने के लिए दबाएँ।</div>
+    <button class="secondary full" onclick="showPage('chat')">Chat खोलें</button>
+  </div>
+</section>
+
+<section id="history" class="page">
+  <button class="secondary back" onclick="showPage('home')">← वापस</button>
+  <h2>🕘 Chat History</h2>
+  <div class="panel" id="historyList"><p class="muted">अभी कोई बातचीत सेव नहीं है।</p></div>
+  <button class="secondary full" onclick="clearHistory()" style="margin-top:12px">History साफ करें</button>
+</section>
+
+<section id="help" class="page">
+  <button class="secondary back" onclick="showPage('home')">← वापस</button>
+  <h2>✨ Anurag AI की सुविधाएँ</h2>
+  <div class="panel">
+    <p><b>AI Chat:</b> आपके सवालों के जवाब मौजूदा AI सर्वर से मिलते हैं।</p>
+    <p><b>Photo Generate:</b> लिखे हुए विवरण से नई तस्वीर बनती है।</p>
+    <p><b>Photo Editing:</b> चुनी हुई फोटो और आपके निर्देश सर्वर पर भेजे जाते हैं।</p>
+    <p><b>Voice Chat:</b> समर्थित ब्राउज़र में आवाज़ को टेक्स्ट में बदलता है।</p>
+    <p><b>Chat History:</b> बातचीत इसी डिवाइस के ब्राउज़र में सेव होती है।</p>
+    <p class="muted">अलग Web Search सेवा इस सर्वर में उपलब्ध नहीं दिखी, इसलिए उसे चालू होने का दावा नहीं किया जा रहा है।</p>
+  </div>
+</section>
+<footer>Anurag AI • आपका अपना AI साथी</footer>
+</div>
 
 <script>
-function showPanel(name){
-["chat","generate","edit"].forEach(id=>{
-document.getElementById(id).hidden=id!==name;
-});
-["Chat","Gen","Edit"].forEach((id,i)=>{
-document.getElementById("tab"+id).classList.toggle(
-"active",["chat","generate","edit"][i]===name
-);
-});
+const HISTORY_KEY = "anurag_ai_chat_history_v1";
+function showPage(id){
+  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+  if(id==="history") renderHistory();
 }
-
+function saveHistory(role,text){
+  try{
+    const list=JSON.parse(localStorage.getItem(HISTORY_KEY)||"[]");
+    list.push({role,text,time:new Date().toLocaleString()});
+    localStorage.setItem(HISTORY_KEY,JSON.stringify(list.slice(-100)));
+  }catch(e){}
+}
+function addMessage(text,type,save=true){
+  const box=document.getElementById("messages");
+  const div=document.createElement("div");
+  div.className="msg "+type; div.textContent=text; box.appendChild(div);
+  box.scrollTop=box.scrollHeight;
+  if(save) saveHistory(type==="user"?"आप":"Anurag AI",text);
+}
 async function sendMessage(){
-const message=document.getElementById("message").value.trim();
-const status=document.getElementById("chatStatus");
-if(!message){status.textContent="पहले सवाल लिखें।";return;}
-status.textContent="Anurag AI जवाब दे रहा है...";
-try{
-const r=await fetch("/api/chat",{
-method:"POST",
-headers:{"Content-Type":"application/json"},
-body:JSON.stringify({message})
-});
-const d=await r.json();
-if(!r.ok)throw new Error(d.error||"Chat error");
-document.getElementById("chatLog").innerHTML="";
-const user=document.createElement("p");
-user.textContent="आप: "+message;
-const answer=document.createElement("p");
-answer.textContent="Anurag AI: "+d.reply;
-document.getElementById("chatLog").append(user,answer);
-status.textContent="";
-}catch(e){status.textContent="त्रुटि: "+e.message;}
+  const input=document.getElementById("message");
+  const message=input.value.trim();
+  const status=document.getElementById("chatStatus");
+  const btn=document.getElementById("sendBtn");
+  if(!message)return;
+  addMessage(message,"user"); input.value=""; btn.disabled=true; status.textContent="Anurag AI जवाब तैयार कर रहा है...";
+  const loading=document.createElement("div"); loading.className="msg ai"; loading.textContent="Anurag AI सोच रहा है...";
+  document.getElementById("messages").appendChild(loading);
+  try{
+    const response=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message})});
+    const data=await response.json();
+    if(!response.ok) throw new Error(data.error||"Chat में समस्या आई।");
+    const reply=data.reply||data.text||"जवाब नहीं मिला।";
+    loading.textContent=reply; saveHistory("Anurag AI",reply); status.textContent="";
+  }catch(error){loading.textContent=error.message||"Server से कनेक्शन नहीं हो पाया।";status.textContent="कृपया इंटरनेट और सर्वर जाँचें।";}
+  finally{btn.disabled=false;}
 }
+document.getElementById("message").addEventListener("keydown",e=>{if(e.key==="Enter")sendMessage();});
 
 async function generateImage(){
-const prompt=document.getElementById("imagePrompt").value.trim();
-const status=document.getElementById("imageStatus");
-const img=document.getElementById("generatedImage");
-const link=document.getElementById("imageDownload");
-if(!prompt){status.textContent="फोटो का विवरण लिखें।";return;}
-status.textContent="Anurag AI फोटो बना रहा है...";
-img.style.display="none";link.hidden=true;
-try{
-const r=await fetch("/api/image",{
-method:"POST",
-headers:{"Content-Type":"application/json"},
-body:JSON.stringify({prompt})
+  const prompt=document.getElementById("imagePrompt").value.trim();
+  const status=document.getElementById("imageStatus"),img=document.getElementById("generatedImage");
+  if(!prompt){status.textContent="पहले तस्वीर का विवरण लिखें।";return;}
+  status.textContent="Anurag AI तस्वीर बना रहा है...";img.style.display="none";
+  try{
+    const response=await fetch("/api/image",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt})});
+    const data=await response.json();if(!response.ok)throw new Error(data.error||"तस्वीर नहीं बन पाई।");
+    img.src=data.image;img.style.display="block";status.textContent="आपकी तस्वीर तैयार है!";
+  }catch(error){status.textContent=error.message||"तस्वीर बनाने में समस्या आई।";}
+}
+let selectedPhoto=null;
+document.getElementById("editFile").addEventListener("change",e=>{
+  selectedPhoto=e.target.files&&e.target.files[0];
+  const status=document.getElementById("fileStatus"),preview=document.getElementById("editPreview");
+  if(!selectedPhoto){status.textContent="अभी कोई फोटो नहीं चुनी गई।";preview.style.display="none";return;}
+  if(!["image/jpeg","image/png","image/webp"].includes(selectedPhoto.type)){selectedPhoto=null;status.textContent="केवल JPG, PNG या WebP फोटो चुनें।";return;}
+  status.textContent="फोटो चुनी गई: "+selectedPhoto.name;
+  preview.src=URL.createObjectURL(selectedPhoto);preview.style.display="block";
 });
-const d=await r.json();
-if(!r.ok)throw new Error(d.error||"Photo error");
-img.src=d.image;img.style.display="block";
-link.href=d.image;link.hidden=false;
-status.textContent="फोटो तैयार है!";
-}catch(e){status.textContent="त्रुटि: "+e.message;}
+async function editImage(){
+  const prompt=document.getElementById("editPrompt").value.trim();
+  const status=document.getElementById("editStatus"),img=document.getElementById("editedImage");
+  if(!selectedPhoto){status.textContent="पहले फोटो चुनें।";return;}
+  if(!prompt){status.textContent="फोटो में क्या बदलाव चाहिए, लिखें।";return;}
+  const form=new FormData();form.append("photo",selectedPhoto);form.append("prompt",prompt);
+  status.textContent="Anurag AI आपकी फोटो एडिट कर रहा है...";img.style.display="none";
+  try{
+    const response=await fetch("/api/edit-image",{method:"POST",body:form});
+    const data=await response.json();if(!response.ok)throw new Error(data.error||"फोटो एडिट नहीं हो पाई।");
+    img.src=data.image;img.style.display="block";status.textContent="आपकी एडिट की गई फोटो तैयार है!";
+  }catch(error){status.textContent=error.message||"Photo Editing में समस्या आई।";}
 }
-
-async function editPhotoAI(){
-const file=document.getElementById("editPhoto").files[0];
-const prompt=document.getElementById("editPrompt").value.trim();
-const status=document.getElementById("editStatus");
-const img=document.getElementById("editedImage");
-const link=document.getElementById("editDownload");
-if(!file){status.textContent="पहले फोटो चुनें।";return;}
-if(!prompt){status.textContent="बदलाव लिखें।";return;}
-status.textContent="Anurag AI फोटो एडिट कर रहा है...";
-img.style.display="none";link.hidden=true;
-try{
-const form=new FormData();
-form.append("photo",file);
-form.append("prompt",prompt);
-const r=await fetch("/api/edit-image",{method:"POST",body:form});
-const d=await r.json();
-if(!r.ok)throw new Error(d.error||"Editing error");
-img.src=d.image;img.style.display="block";
-link.href=d.image;link.hidden=false;
-status.textContent="फोटो एडिट होकर तैयार है!";
-}catch(e){status.textContent="त्रुटि: "+e.message;}
+function startVoice(){
+  const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+  const status=document.getElementById("voiceStatus");
+  if(!SpeechRecognition){status.textContent="इस ब्राउज़र में Voice Recognition उपलब्ध नहीं है। Chrome में कोशिश करें।";return;}
+  const recognition=new SpeechRecognition();recognition.lang="hi-IN";recognition.interimResults=false;recognition.maxAlternatives=1;
+  status.textContent="सुन रहा हूँ... अब बोलें।";
+  recognition.onresult=e=>{
+    const spoken=e.results[0][0].transcript;
+    document.getElementById("message").value=spoken;showPage("chat");sendMessage();
+  };
+  recognition.onerror=()=>status.textContent="माइक शुरू नहीं हो पाया। ब्राउज़र की Microphone permission जाँचें।";
+  recognition.onend=()=>{if(status.textContent==="सुन रहा हूँ... अब बोलें।")status.textContent="आवाज़ पूरी नहीं मिली। फिर कोशिश करें।";};
+  try{recognition.start();}catch(e){status.textContent="Voice सुविधा अभी शुरू नहीं हो सकी।";}
 }
+function renderHistory(){
+  const box=document.getElementById("historyList");
+  let list=[];try{list=JSON.parse(localStorage.getItem(HISTORY_KEY)||"[]");}catch(e){}
+  if(!list.length){box.innerHTML='<p class="muted">अभी कोई बातचीत सेव नहीं है।</p>';return;}
+  box.innerHTML="";
+  list.slice().reverse().forEach(item=>{
+    const div=document.createElement("div");div.className="history-item";
+    const left=document.createElement("div");const b=document.createElement("b");b.textContent=item.role;
+    const p=document.createElement("div");p.className="muted";p.textContent=item.text;
+    const t=document.createElement("small");t.className="muted";t.textContent=item.time;
+    left.append(b,p,t);div.append(left);box.append(div);
+  });
+}
+function clearHistory(){if(confirm("क्या आप इस डिवाइस की Chat History साफ करना चाहते हैं?")){localStorage.removeItem(HISTORY_KEY);renderHistory();}}
 </script>
 </body>
 </html>
