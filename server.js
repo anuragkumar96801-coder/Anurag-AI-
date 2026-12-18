@@ -158,7 +158,75 @@ app.post("/api/chat", async (req, res) => {
 });
 
 // CLOUDFLARE PHOTO ENGINE
+
 async function cloudflareImage({ prompt, file }) {
+  const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
+  const token = process.env.CLOUDFLARE_API_TOKEN;
+
+  if (!accountId || !token) {
+    throw new Error("Cloudflare की API सेटिंग उपलब्ध नहीं है।");
+  }
+
+  const model = "@cf/black-forest-labs/flux-2-dev";
+
+  const url =
+    `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(accountId)}/ai/run/${model}`;
+
+  const form = new FormData();
+
+  const identityPrompt = [
+    prompt,
+    "Create the exact person described in the prompt.",
+    "Follow the requested identity and distinctive facial features.",
+    "Do not substitute a different person.",
+    "Photorealistic, detailed, natural lighting."
+  ].join(" ");
+
+  form.append("prompt", identityPrompt);
+  form.append("width", "1024");
+  form.append("height", "1024");
+  form.append("steps", "25");
+
+  if (file) {
+    form.append(
+      "input_image_0",
+      new Blob([file.buffer], { type: file.mimetype }),
+      file.originalname || "reference.png"
+    );
+  }
+
+  const response = await fetch(url, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`
+    },
+    body: form
+  });
+
+  if (!response.ok) {
+    const error = await response.text();
+    throw new Error(`Image API Error: ${error.slice(0, 400)}`);
+  }
+
+  const contentType = response.headers.get("content-type") || "";
+
+  if (contentType.includes("image/")) {
+    const bytes = Buffer.from(await response.arrayBuffer());
+    return `data:${contentType.split(";")[0]};base64,${bytes.toString("base64")}`;
+  }
+
+  const data = await response.json();
+  const encoded = data.result?.image || data.result?.data?.[0];
+
+  if (typeof encoded === "string" && encoded.length) {
+    return encoded.startsWith("data:image/")
+      ? encoded
+      : `data:image/png;base64,${encoded}`;
+  }
+
+  throw new Error("Image API से फोटो नहीं मिली।");
+}
+
   const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
   const token = process.env.CLOUDFLARE_API_TOKEN;
 
