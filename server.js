@@ -10,7 +10,6 @@ dotenv.config();
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-
 const app = express();
 const PORT = Number(process.env.PORT || 10000);
 
@@ -21,34 +20,21 @@ app.use(express.static(path.join(__dirname, "public")));
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 7 * 1024 * 1024 },
-  fileFilter(_req, file, cb) {
-    const allowed = [
-      "image/jpeg",
-      "image/png",
-      "image/webp"
-    ];
-
-    if (allowed.includes(file.mimetype)) {
+  fileFilter(req, file, cb) {
+    if (["image/jpeg", "image/png", "image/webp"].includes(file.mimetype)) {
       return cb(null, true);
     }
-
-    cb(new Error("कृपया JPG, PNG या WebP फोटो चुनें।"));
+    cb(new Error("केवल JPG, PNG और WebP फोटो स्वीकार हैं।"));
   }
 });
 
-const AI_NAME_RULE = `
-तुम Anurag AI हो।
-अपना नाम पूछे जाने पर कहो: मेरा नाम Anurag AI है।
-सरल, स्पष्ट और मददगार जवाब दो।
-उपयोगकर्ता की भाषा में जवाब दो।
-`;
+const AI_NAME_RULE =
+  "तुम Anurag AI हो। अपना नाम पूछने पर कहो मेरा नाम Anurag AI है। सरल और स्पष्ट हिंदी में जवाब दो। उपयोगकर्ता की भाषा में जवाब दो।";
 
-// HEALTH CHECK
-app.get("/api/health", (_req, res) => {
+app.get("/api/health", (req, res) => {
   res.json({
     ok: true,
     name: "Anurag AI",
-    version: "V6",
     chatConfigured: Boolean(process.env.GEMINI_API_KEY),
     imageConfigured: Boolean(
       process.env.CLOUDFLARE_ACCOUNT_ID &&
@@ -57,7 +43,7 @@ app.get("/api/health", (_req, res) => {
   });
 });
 
-// AI CHAT
+// CHAT API
 app.post("/api/chat", async (req, res) => {
   try {
     const message = String(
@@ -65,22 +51,18 @@ app.post("/api/chat", async (req, res) => {
     ).trim();
 
     if (!message) {
-      return res.status(400).json({
-        error: "पहले अपना सवाल लिखें।"
-      });
+      return res.status(400).json({ error: "पहले सवाल लिखें।" });
     }
 
     if (message.length > 12000) {
-      return res.status(413).json({
-        error: "मैसेज छोटा करके भेजें।"
-      });
+      return res.status(413).json({ error: "मैसेज बहुत लंबा है।" });
     }
 
     const apiKey = process.env.GEMINI_API_KEY;
 
     if (!apiKey) {
       return res.status(503).json({
-        error: "Render Environment में GEMINI_API_KEY सेट नहीं है।"
+        error: "GEMINI_API_KEY सेट नहीं है।"
       });
     }
 
@@ -97,9 +79,7 @@ app.post("/api/chat", async (req, res) => {
       `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`,
       {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           systemInstruction: {
             parts: [{ text: AI_NAME_RULE }]
@@ -110,7 +90,7 @@ app.post("/api/chat", async (req, res) => {
           }],
           generationConfig: {
             temperature: 0.7,
-            maxOutputTokens: 1800
+            maxOutputTokens: 1600
           }
         })
       }
@@ -119,70 +99,56 @@ app.post("/api/chat", async (req, res) => {
     const data = await upstream.json().catch(() => ({}));
 
     if (!upstream.ok) {
-      console.error(
-        "Gemini error:",
-        upstream.status,
-        data?.error?.message
-      );
-
-      return res.status(
-        upstream.status === 429 ? 429 : 502
-      ).json({
-        error: data?.error?.message ||
-          "Gemini API में समस्या हुई।"
+      return res.status(502).json({
+        error: data?.error?.message || "Chat API में समस्या हुई।"
       });
     }
 
-    const reply = (
-      data.candidates?.[0]?.content?.parts || []
-    )
-      .map(part => part.text || "")
+    const reply = (data.candidates?.[0]?.content?.parts || [])
+      .map(p => p.text || "")
       .join("")
       .trim();
 
     if (!reply) {
-      return res.status(502).json({
-        error: "AI से खाली जवाब मिला।"
-      });
+      return res.status(502).json({ error: "AI से खाली जवाब मिला।" });
     }
 
     res.json({ reply });
 
   } catch (err) {
-    console.error("Chat route:", err);
-
-    res.status(500).json({
-      error: "Chat सर्वर में समस्या हुई।"
-    });
+    console.error("Chat error:", err);
+    res.status(500).json({ error: "Chat सर्वर में समस्या हुई।" });
   }
 });
 
-// CLOUDFLARE PHOTO ENGINE
-
+// IMAGE GENERATION + EDITING
 async function cloudflareImage({ prompt, file }) {
   const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
   const token = process.env.CLOUDFLARE_API_TOKEN;
 
   if (!accountId || !token) {
-    throw new Error("Cloudflare की API सेटिंग उपलब्ध नहीं है।");
+    throw new Error("Cloudflare API सेटिंग उपलब्ध नहीं है।");
   }
 
-  const model = "@cf/black-forest-labs/flux-2-dev";
+  const model =
+    process.env.CLOUDFLARE_IMAGE_MODEL ||
+    "@cf/black-forest-labs/flux-2-dev";
 
   const url =
     `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(accountId)}/ai/run/${model}`;
 
   const form = new FormData();
 
-  const identityPrompt = [
+  const finalPrompt = [
     prompt,
-    "Create the exact person described in the prompt.",
-    "Follow the requested identity and distinctive facial features.",
-    "Do not substitute a different person.",
-    "Photorealistic, detailed, natural lighting."
+    "Follow the requested subject, scene, clothing and details accurately.",
+    "Do not replace the requested subject with an unrelated person.",
+    file
+      ? "Use the uploaded image as the visual reference. Preserve the original person's identity and facial features. Change only what the user requested."
+      : "Create a detailed, realistic image matching the description."
   ].join(" ");
 
-  form.append("prompt", identityPrompt);
+  form.append("prompt", finalPrompt);
   form.append("width", "1024");
   form.append("height", "1024");
   form.append("steps", "25");
@@ -195,7 +161,7 @@ async function cloudflareImage({ prompt, file }) {
     );
   }
 
-  const response = await fetch(url, {
+  const upstream = await fetch(url, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${token}`
@@ -203,94 +169,14 @@ async function cloudflareImage({ prompt, file }) {
     body: form
   });
 
-  if (!response.ok) {
-    const error = await response.text();
-    throw new Error(`Image API Error: ${error.slice(0, 400)}`);
-  }
-
-  const contentType = response.headers.get("content-type") || "";
-
-  if (contentType.includes("image/")) {
-    const bytes = Buffer.from(await response.arrayBuffer());
-    return `data:${contentType.split(";")[0]};base64,${bytes.toString("base64")}`;
-  }
-
-  const data = await response.json();
-  const encoded = data.result?.image || data.result?.data?.[0];
-
-  if (typeof encoded === "string" && encoded.length) {
-    return encoded.startsWith("data:image/")
-      ? encoded
-      : `data:image/png;base64,${encoded}`;
-  }
-
-  throw new Error("Image API से फोटो नहीं मिली।");
-}
-
-  const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
-  const token = process.env.CLOUDFLARE_API_TOKEN;
-
-  if (!accountId || !token) {
-    throw new Error(
-      "Render में CLOUDFLARE_ACCOUNT_ID और CLOUDFLARE_API_TOKEN सेट करें।"
-    );
-  }
-
-  const model = file
-    ? (
-        process.env.CLOUDFLARE_EDIT_MODEL ||
-        "@cf/black-forest-labs/flux-2-klein-4b"
-      )
-    : (
-        process.env.CLOUDFLARE_IMAGE_MODEL ||
-        "@cf/black-forest-labs/flux-1-schnell"
-      );
-
-  const url =
-    `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(accountId)}/ai/run/${model}`;
-
-  const headers = {
-    Authorization: `Bearer ${token}`
-  };
-
-  let body;
-
-  if (file) {
-    body = new FormData();
-
-    body.append("prompt", prompt);
-
-    body.append(
-      "input_image_0",
-      new Blob([file.buffer], {
-        type: file.mimetype
-      }),
-      file.originalname || "upload"
-    );
-
-  } else {
-    headers["Content-Type"] = "application/json";
-
-    body = JSON.stringify({ prompt });
-  }
-
-  const upstream = await fetch(url, {
-    method: "POST",
-    headers,
-    body
-  });
-
-  const contentType =
-    upstream.headers.get("content-type") || "";
+  const contentType = upstream.headers.get("content-type") || "";
 
   if (!upstream.ok) {
     const raw = await upstream.text();
-
     let detail = raw;
 
     try {
       const parsed = JSON.parse(raw);
-
       detail =
         parsed.errors?.[0]?.message ||
         parsed.message ||
@@ -298,26 +184,24 @@ async function cloudflareImage({ prompt, file }) {
     } catch {}
 
     throw new Error(
-      `Cloudflare API (${upstream.status}): ${String(detail).slice(0, 450)}`
+      `Cloudflare Image API (${upstream.status}): ${String(detail).slice(0, 400)}`
     );
   }
 
   if (contentType.includes("image/")) {
-    const bytes = Buffer.from(
-      await upstream.arrayBuffer()
-    );
+    const bytes = Buffer.from(await upstream.arrayBuffer());
 
     return `data:${contentType.split(";")[0]};base64,${bytes.toString("base64")}`;
   }
 
-  const data = await upstream.json();
+  const data = await upstream.json().catch(() => ({}));
 
   const encoded =
     data.result?.image ||
     data.result?.data?.[0] ||
     data.image;
 
-  if (typeof encoded === "string" && encoded.length) {
+  if (typeof encoded === "string" && encoded.length > 0) {
     return encoded.startsWith("data:image/")
       ? encoded
       : `data:image/png;base64,${encoded}`;
@@ -325,27 +209,21 @@ async function cloudflareImage({ prompt, file }) {
 
   throw new Error(
     data.errors?.[0]?.message ||
-    "Image API ने फोटो डेटा नहीं लौटाया।"
+    "Image API से फोटो डेटा नहीं मिला।"
   );
 }
 
-// PHOTO GENERATION
+// GENERATE IMAGE
 app.post("/api/image", async (req, res) => {
   try {
-    const prompt = String(
-      req.body?.prompt || ""
-    ).trim();
+    const prompt = String(req.body?.prompt || "").trim();
 
     if (!prompt) {
-      return res.status(400).json({
-        error: "फोटो का विवरण लिखें।"
-      });
+      return res.status(400).json({ error: "फोटो का विवरण लिखें।" });
     }
 
     if (prompt.length > 2000) {
-      return res.status(413).json({
-        error: "फोटो का विवरण छोटा करें।"
-      });
+      return res.status(413).json({ error: "फोटो का विवरण छोटा करें।" });
     }
 
     const image = await cloudflareImage({ prompt });
@@ -353,7 +231,7 @@ app.post("/api/image", async (req, res) => {
     res.json({ image });
 
   } catch (err) {
-    console.error("Image route:", err);
+    console.error("Image error:", err);
 
     res.status(502).json({
       error: err.message || "फोटो नहीं बन पाई।"
@@ -361,63 +239,51 @@ app.post("/api/image", async (req, res) => {
   }
 });
 
-// PHOTO EDITING
-app.post(
-  "/api/edit-image",
-  upload.single("image"),
-  async (req, res) => {
-    try {
-      const prompt = String(
-        req.body?.prompt || ""
-      ).trim();
+// EDIT IMAGE
+app.post("/api/edit-image", upload.single("image"), async (req, res) => {
+  try {
+    const prompt = String(req.body?.prompt || "").trim();
 
-      if (!req.file) {
-        return res.status(400).json({
-          error: "पहले फोटो अपलोड करें।"
-        });
-      }
+    if (!req.file) {
+      return res.status(400).json({ error: "पहले फोटो अपलोड करें।" });
+    }
 
-      if (!prompt) {
-        return res.status(400).json({
-          error: "फोटो में क्या बदलाव चाहिए, लिखें।"
-        });
-      }
-
-      const image = await cloudflareImage({
-        prompt,
-        file: req.file
-      });
-
-      res.json({ image });
-
-    } catch (err) {
-      console.error("Edit route:", err);
-
-      res.status(502).json({
-        error: err.message || "फोटो एडिट नहीं हो पाई।"
+    if (!prompt) {
+      return res.status(400).json({
+        error: "फोटो में बदलाव का विवरण लिखें।"
       });
     }
-  }
-);
 
-// ERROR HANDLING
-app.use((err, _req, res, _next) => {
+    const image = await cloudflareImage({
+      prompt,
+      file: req.file
+    });
+
+    res.json({ image });
+
+  } catch (err) {
+    console.error("Edit error:", err);
+
+    res.status(502).json({
+      error: err.message || "फोटो एडिट नहीं हो पाई।"
+    });
+  }
+});
+
+// ERROR HANDLER
+app.use((err, req, res, next) => {
   console.error("Request error:", err);
 
   res.status(400).json({
-    error: err.message || "Request सही नहीं है।"
+    error: err.message || "Request में समस्या हुई।"
   });
 });
 
 // WEBSITE
-app.get("*", (_req, res) => {
-  res.sendFile(
-    path.join(__dirname, "public", "index.html")
-  );
+app.get("*", (req, res) => {
+  res.sendFile(path.join(__dirname, "public", "index.html"));
 });
 
 app.listen(PORT, () => {
-  console.log(
-    `Anurag AI V6 running on port ${PORT}`
-  );
+  console.log(`Anurag AI Server running on ${PORT}`);
 });
